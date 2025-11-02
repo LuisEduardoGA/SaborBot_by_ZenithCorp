@@ -3,57 +3,100 @@ import Link from "next/link";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import toast from "react-hot-toast";
 import { useEffect, useState } from "react";
+import recipes from "../../../../data/recetas.json"; // ✅ JSON local de recetas
 
 type SavedRecipe = {
   Id: string;
   title: string;
   image: string;
-  // Puedes agregar opcionalmente: tags?: string[], area?: string, category?: string
 };
 
 export default function Wishlist() {
   const [saved, setSaved] = useState<SavedRecipe[]>([]);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  // Cargar recetas guardadas desde localStorage ("wishlist" por compatibilidad)
+  // 🧠 Detectar sesión y cargar favoritos desde la base de datos
   useEffect(() => {
-    const load = () => {
+    const token = localStorage.getItem("token");
+    setIsLoggedIn(!!token);
+
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
+    // Cargar favoritos del usuario autenticado
+    (async () => {
       try {
-        const list: SavedRecipe[] = JSON.parse(
-          localStorage.getItem("wishlist") || "[]"
-        );
-        setSaved(list);
-      } catch (e) {
-        console.error("Failed to load saved recipes", e);
-        setSaved([]);
+        const res = await fetch("/api/favoritos", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) throw new Error("Error al cargar favoritos");
+
+        const data = await res.json();
+
+        // Buscar detalles desde el JSON local
+        const recetas = data.map((fav: { id_receta: string }) => {
+          const receta = recipes.find(
+            (r: any) => String(r.Id) === String(fav.id_receta)
+          );
+          if (receta) {
+            return {
+              Id: receta.Id,
+              title: receta.Nombre_de_la_receta,
+              image: `/recetas/${receta.imagen}`,
+            };
+          } else {
+            return {
+              Id: fav.id_receta,
+              title: "Receta no encontrada",
+              image: "/placeholder-recipe.jpg",
+            };
+          }
+        });
+
+        setSaved(recetas);
+      } catch (error) {
+        console.error(error);
+        toast.error("Error al cargar favoritos");
+      } finally {
+        setLoading(false);
       }
-    };
-    load();
-    window.addEventListener("storageUpdate", load);
-    return () => window.removeEventListener("storageUpdate", load);
+    })();
   }, []);
 
-  // Quitar una receta
-  const handleRemove = (id: string) => {
-    const updated = saved.filter((r) => r.Id !== id);
-    localStorage.setItem("wishlist", JSON.stringify(updated));
-    window.dispatchEvent(new Event("storageUpdate"));
-    toast.success("Receta eliminada de guardadas");
+  // 🗑️ Quitar una receta de favoritos
+  const handleRemove = async (id: string) => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const res = await fetch("/api/favoritos", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ id_receta: id }),
+      });
+
+      if (!res.ok) throw new Error();
+      setSaved((prev) => prev.filter((r) => r.Id !== id));
+      toast.success("Receta eliminada de guardadas 💔");
+      window.dispatchEvent(new Event("storageUpdate"));
+    } catch {
+      toast.error("No se pudo eliminar el favorito");
+    }
   };
 
-  // Vaciar todas
-  const handleClearAll = () => {
-    if (!saved.length) return;
-    localStorage.setItem("wishlist", JSON.stringify([]));
-    window.dispatchEvent(new Event("storageUpdate"));
-    toast.success("Se vaciaron tus recetas guardadas");
-  };
-
-  // Navegar a detalle de receta (respetando tu patrón de Shop + query)
+  // 🧩 Enlace a detalle
   const recipeHref = (id: string) => ({
     pathname: "/UI-Components/Shop",
     query: { id },
   });
 
+  // 💡 Renderizado principal
   return (
     <>
       {/* Encabezado */}
@@ -73,9 +116,26 @@ export default function Wishlist() {
       </div>
 
       <div className="px-[8%] lg:px-[12%] py-10">
-        {/* Estado vacío */}
-        {saved.length === 0 ? (
-          <div className="rounded border border-dashed border-gray-300 p-6 bg-white">
+        {/* 🔐 Si no hay sesión */}
+        {!isLoggedIn ? (
+          <div className="rounded border border-dashed border-gray-300 p-6 bg-white text-center">
+            <p className="text-lg bg-yellow-100 text-yellow-900 px-5 py-2 rounded inline-block">
+              Inicia sesión para ver tus recetas guardadas.
+            </p>
+            <div className="mt-4">
+              <Link
+                href="/UI-Components/Pages/account"
+                className="inline-flex items-center gap-2 bg-[var(--prim-color)] text-white px-4 py-2 rounded hover:opacity-90"
+              >
+                Ir a iniciar sesión <i className="bi bi-box-arrow-in-right" />
+              </Link>
+            </div>
+          </div>
+        ) : loading ? (
+          <p className="text-gray-500">Cargando tus recetas...</p>
+        ) : saved.length === 0 ? (
+          // Estado vacío autenticado
+          <div className="rounded border border-dashed border-gray-300 p-6 bg-white text-center">
             <p className="text-lg bg-yellow-100 text-yellow-900 px-5 py-2 rounded inline-block">
               Aún no tienes recetas guardadas.
             </p>
@@ -89,69 +149,61 @@ export default function Wishlist() {
             </div>
           </div>
         ) : (
+          // 🧾 Tabla de recetas guardadas
           <div className="overflow-x-auto">
-            <div className="flex justify-between items-center mb-4">
-              <p className="text-sm text-gray-600">
-                {saved.length} {saved.length === 1 ? "receta" : "recetas"}
-              </p>
-              <button
-                onClick={handleClearAll}
-                className="text-red-600 hover:text-red-700 text-sm font-medium"
-                aria-label="Vaciar recetas guardadas"
-              >
-                Vaciar guardadas
-              </button>
-            </div>
+            <p className="text-sm text-gray-600 mb-4">
+              {saved.length} {saved.length === 1 ? "receta" : "recetas"}
+            </p>
 
             {/* Tabla desktop */}
             <table className="min-w-full border border-gray-300 rounded hidden md:table">
               <thead className="bg-[var(--prim-light)]">
                 <tr>
-                  <th className="py-3 px-4 Unbounded border-r border-gray-300 font-normal text-left">
+                  <th className="py-3 px-4 Unbounded border-r border-gray-300 font-normal text-left w-2/3">
                     Receta
                   </th>
-                  <th className="py-3 px-4 Unbounded border-r border-gray-300 font-normal text-left">
+                  <th className="py-3 px-4 Unbounded border-r border-gray-300 font-normal text-left w-1/6">
                     Acciones
                   </th>
-                  <th className="py-3 px-4 Unbounded text-left">Quitar</th>
+                  <th className="py-3 px-4 Unbounded text-left w-1/6">
+                    Quitar
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {saved.map((item) => (
-                  <tr key={item.Id} className="border-b border-gray-300">
-                    <td className="py-3 px-4 flex items-center gap-3 border-r border-gray-300">
-                      <div className="w-[100px] h-[100px] flex justify-center items-center overflow-hidden">
+                  <tr
+                    key={item.Id}
+                    className="border-b border-gray-300 hover:bg-gray-50 transition"
+                  >
+                    <td className="py-4 px-4 flex items-center gap-5 border-r border-gray-300">
+                      <div className="w-[160px] h-[100px] overflow-hidden rounded-xl shadow-sm">
                         <img
                           src={item.image}
                           alt={item.title}
-                          className="w-full h-full object-contain rounded"
+                          className="w-full h-full object-cover"
                         />
                       </div>
-                      <div className="flex flex-col">
-                        <p className="font-medium Unbounded text-lg">
+                      <div>
+                        <p className="font-semibold Unbounded text-xl text-gray-800">
                           {item.title}
                         </p>
-                        {/* Si añades tags/categoría, muéstralas aquí */}
-                        {/* <p className="text-xs text-gray-500 mt-1">Etiquetas: Sin gluten, Vegana</p> */}
                       </div>
                     </td>
-                    <td className="py-3 px-4 Unbounded border-r border-gray-300">
+                    <td className="py-3 px-4 border-r border-gray-300">
                       <Link
                         href={recipeHref(item.Id)}
-                        className="inline-flex items-center gap-2 px-4 py-2 my-2 text-base font-semibold text-white bg-[var(--prim-color)] rounded-md hover:opacity-90 transition"
-                        aria-label={`Ver receta ${item.title}`}
+                        className="inline-flex items-center gap-2 px-5 py-2 my-2 text-base font-semibold text-white bg-[var(--prim-color)] rounded-full shadow-sm hover:shadow-md hover:opacity-90 transition"
                       >
-                        Ver receta <i className="bi bi-journal-text" />
+                        Consultar <i className="bi bi-journal-text text-sm" />
                       </Link>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 text-center">
                       <button
-                        className="text-red-500 hover:text-red-700 cursor-pointer"
                         onClick={() => handleRemove(item.Id)}
-                        aria-label={`Quitar ${item.title} de guardadas`}
-                        title="Quitar"
+                        className="inline-flex items-center gap-2 text-red-600 hover:text-white hover:bg-red-500 border border-red-500 font-medium rounded-full px-4 py-2 transition-all duration-200 shadow-sm"
                       >
-                        ✕ Quitar
+                        <i className="bi bi-trash3"></i> Quitar
                       </button>
                     </td>
                   </tr>
@@ -159,42 +211,38 @@ export default function Wishlist() {
               </tbody>
             </table>
 
-            {/* Lista móvil */}
-            <div className="md:hidden space-y-4">
+            {/* Vista móvil */}
+            <div className="md:hidden space-y-5">
               {saved.map((item) => (
                 <div
                   key={item.Id}
-                  className="border border-gray-300 rounded p-4 bg-white"
+                  className="border border-gray-300 rounded-lg bg-white shadow-sm p-4"
                 >
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="w-[100px] h-[100px] flex justify-center items-center overflow-hidden">
+                  <div className="flex flex-col gap-3">
+                    <div className="w-full h-[160px] overflow-hidden rounded-lg">
                       <img
                         src={item.image}
                         alt={item.title}
-                        className="w-full h-full object-contain rounded"
+                        className="w-full h-full object-cover"
                       />
                     </div>
-                    <div>
-                      <p className="font-medium Unbounded text-lg">
-                        {item.title}
-                      </p>
-                    </div>
+                    <p className="font-semibold Unbounded text-lg text-gray-800">
+                      {item.title}
+                    </p>
                   </div>
 
-                  <div className="flex justify-between items-center">
+                  <div className="flex justify-between items-center mt-4">
                     <Link
                       href={recipeHref(item.Id)}
-                      className="inline-flex items-center gap-2 px-4 py-2 my-2 font-semibold text-white bg-[var(--prim-color)] rounded-md hover:opacity-90 transition text-sm"
-                      aria-label={`Ver receta ${item.title}`}
+                      className="inline-flex items-center gap-2 px-4 py-2 font-semibold text-white bg-[var(--prim-color)] rounded-full hover:opacity-90 transition text-sm"
                     >
                       Ver receta <i className="bi bi-journal-text" />
                     </Link>
                     <button
-                      className="text-red-500 hover:text-red-700 cursor-pointer text-sm"
                       onClick={() => handleRemove(item.Id)}
-                      aria-label={`Quitar ${item.title} de guardadas`}
+                      className="inline-flex items-center gap-2 text-red-600 hover:text-white hover:bg-red-500 border border-red-500 font-medium rounded-full px-3 py-1.5 transition-all duration-200 text-sm"
                     >
-                      ✕ Quitar
+                      <i className="bi bi-trash3"></i> Quitar
                     </button>
                   </div>
                 </div>

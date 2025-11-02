@@ -1,62 +1,87 @@
-// prisma/schema.prisma
-datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
-}
-
 generator client {
   provider = "prisma-client-js"
 }
 
-model Recipe {
-  id              String       @id                          // idMeal de TheMealDB (string)
-  title           String
-  title_es        String
-  image           String?
-  instructions    String?
-  instructions_es String?
-  areaOrCuisine   String?
-  sourceUrl       String?
-
-  ingredients     Ingredient[]
-
-  // Many-to-many implícitas (Prisma crea tablas puente)
-  tags            Tag[]
-  diets           Diet[]
-
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
-
-  // Índices útiles para búsquedas por título
-  @@index([title_es])
-  @@index([title])
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
-model Ingredient {
-  id         String  @id @default(cuid())
-  recipeId   String
-  name       String
-  name_es    String
-  measure    String?
-  normalized String?
+model usuarios {
+  id_usuario     Int      @id @default(autoincrement())
+  nombre         String
+  email          String   @unique
+  contrasena     String
+  fecha_registro DateTime @default(now())
 
-  recipe     Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
-
-  // Índices para filtros por receta y por nombre en ES
-  @@index([recipeId])
-  @@index([name_es])
+  // Relaciones
+  recetas_favoritas recetas_favoritas[]
+  historial         historial[]
+  mensajes          mensajes[]
+  menus_semanales   menus_semanales[]
 }
 
-model Tag {
-  id       String    @id @default(cuid())
-  key      String    @unique     // p.ej. "pollo", "picante"
-  label    String
-  recipes  Recipe[]               // lado opuesto del many-to-many
+model recetas_favoritas {
+  id_favorito    Int      @id @default(autoincrement())
+  id_usuario     Int
+  id_receta      String
+  fecha_guardado DateTime @default(now())
+
+  usuario usuarios @relation(fields: [id_usuario], references: [id_usuario])
+
+  @@unique([id_usuario, id_receta])
 }
 
-model Diet {
-  id       String    @id @default(cuid())
-  key      String    @unique     // "gluten_free", "vegan", etc.
-  label    String
-  recipes  Recipe[]               // lado opuesto del many-to-many
+model historial {
+  id_historial        Int      @id @default(autoincrement())
+  id_usuario          Int
+  nombre_conversacion String?
+  fecha_creacion      DateTime @default(now())
+
+  usuario  usuarios   @relation(fields: [id_usuario], references: [id_usuario])
+  mensajes mensajes[]
+}
+
+model mensajes {
+  id_mensaje   Int      @id @default(autoincrement())
+  id_historial Int
+  id_usuario   Int?
+  emisor       String
+  mensaje      String
+  fecha_hora   DateTime @default(now())
+
+  historial historial  @relation(fields: [id_historial], references: [id_historial])
+  usuario   usuarios?  @relation(fields: [id_usuario], references: [id_usuario])
+  imagenes  imagenes[]
+}
+
+model imagenes {
+  id_imagen        Int      @id @default(autoincrement())
+  id_mensaje       Int
+  url_imagen       String
+  prompt           String?
+  fecha_generacion DateTime @default(now())
+
+  mensaje mensajes @relation(fields: [id_mensaje], references: [id_mensaje])
+}
+
+model menus_semanales {
+  id_menu_semanal Int      @id @default(autoincrement())
+  id_usuario      Int
+  fecha_inicio    DateTime
+  fecha_fin       DateTime
+
+  usuario usuarios               @relation(fields: [id_usuario], references: [id_usuario])
+  detalle detalle_menu_semanal[]
+}
+
+model detalle_menu_semanal {
+  id_detalle_menu Int     @id @default(autoincrement())
+  id_menu_semanal Int
+  id_receta       String
+  dia_semana      String
+  categoria       String?
+  comida          String
+
+  menu menus_semanales @relation(fields: [id_menu_semanal], references: [id_menu_semanal])
 }

@@ -5,7 +5,6 @@ import "bootstrap-icons/font/bootstrap-icons.css";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 
-// Tipos (alineados con tu API / normalizador)
 type Ingredient = { name: string; measure: string };
 type Recipe = {
   id: string | number;
@@ -26,42 +25,34 @@ type ApiList = {
 };
 
 export default function RecipesCatalog() {
-  // Estado de datos (lista visible)
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  // Filtros UI
   const [search, setSearch] = useState("");
   const [selectedCat, setSelectedCat] = useState<string>("");
   const [selectedTag, setSelectedTag] = useState<string>("");
   const [page, setPage] = useState(1);
   const limit = 12;
 
-  // Datos auxiliares para sidebar
   const [allCats, setAllCats] = useState<string[]>([]);
   const [topTags, setTopTags] = useState<{ name: string; count: number }[]>([]);
 
-  // URL sync
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
 
-  // Lee query params al montar / cambio de URL
   useEffect(() => {
     const qParam = searchParams.get("q") || "";
     const catParam = searchParams.get("categoria") || "";
     const tagParam = searchParams.get("tag") || "";
     const pageParam = parseInt(searchParams.get("page") || "1", 10) || 1;
-
     setSearch(qParam);
     setSelectedCat(catParam);
     setSelectedTag(tagParam);
     setPage(Math.max(1, pageParam));
   }, [searchParams]);
 
-  // Carga lista visible (con filtros/paginación)
   useEffect(() => {
     let aborted = false;
     (async () => {
@@ -92,7 +83,6 @@ export default function RecipesCatalog() {
     };
   }, [search, selectedCat, selectedTag, page]);
 
-  // Carga categorías y tags populares (desde todo el dataset)
   useEffect(() => {
     let aborted = false;
     (async () => {
@@ -102,40 +92,36 @@ export default function RecipesCatalog() {
         const data = (await res.json()) as ApiList;
         if (aborted) return;
 
-        // categorías únicas
         const setCats = new Set<string>();
         data.items.forEach((r) => (r.category || []).forEach((c) => setCats.add((c || "").trim())));
         const sortedCats = Array.from(setCats).sort((a, b) => a.localeCompare(b, "es"));
         setAllCats(sortedCats);
 
-        // tags con conteo
         const counts = new Map<string, number>();
-        data.items.forEach((r) => (r.tags || []).forEach((t) => {
-          const name = (t || "").trim();
-          if (!name) return;
-          counts.set(name, (counts.get(name) || 0) + 1);
-        }));
+        data.items.forEach((r) =>
+          (r.tags || []).forEach((t) => {
+            const name = (t || "").trim();
+            if (!name) return;
+            counts.set(name, (counts.get(name) || 0) + 1);
+          })
+        );
         const list = Array.from(counts.entries())
           .map(([name, count]) => ({ name, count }))
-          .sort((a, b) => (b.count - a.count) || a.name.localeCompare(b.name, "es"))
+          .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "es"))
           .slice(0, 12);
         setTopTags(list);
-      } catch {
-        // silencioso
-      }
+      } catch {}
     })();
     return () => {
       aborted = true;
     };
   }, []);
 
-  // Receta destacada (de la lista visible)
   const featured = useMemo(() => {
     if (!recipes.length) return null;
     return recipes[Math.floor(Math.random() * recipes.length)];
   }, [recipes]);
 
-  // Helpers de URL
   const replaceUrl = (next: { q?: string; categoria?: string; tag?: string; page?: number }) => {
     const qs = new URLSearchParams();
     if (next.q) qs.set("q", next.q);
@@ -172,10 +158,10 @@ export default function RecipesCatalog() {
   };
 
   return (
-    <div className="px-[8%] lg:px-[12%] py-10">
+    <div className="recipes-container px-[8%] lg:px-[12%] py-10">
       <div className="my-10">
         <div className="flex flex-col md:flex-row justify-between gap-5">
-          {/* Sidebar / Filtros */}
+          {/* Sidebar */}
           <aside className="w-full md:w-1/2 lg:w-1/3 relative lg:sticky top-22 left-0 h-full">
             <div className="border border-gray-300 shadow rounded p-3 bg-white">
               <div className="border-b w-full border-gray-300 pb-3 flex items-center justify-between">
@@ -190,7 +176,7 @@ export default function RecipesCatalog() {
                 </button>
               </div>
 
-              {/* Búsqueda */}
+              {/* Buscar */}
               <div className="mt-4">
                 <label className="text-lg font-medium mb-2 block">Buscar</label>
                 <input
@@ -254,7 +240,6 @@ export default function RecipesCatalog() {
                             ? "bg-[var(--prim-color)] text-white border-[var(--prim-color)]"
                             : "bg-white text-[var(--prim-color)] border-[var(--prim-color)]"
                         }`}
-                        title={`${t.count} receta${t.count === 1 ? "" : "s"}`}
                       >
                         <i className="bi bi-hash" /> {t.name}
                       </button>
@@ -263,34 +248,6 @@ export default function RecipesCatalog() {
                 </div>
               )}
             </div>
-
-            {/* Receta destacada */}
-            {featured && (
-              <div className="mt-3 border border-gray-300 rounded-lg p-4 bg-white shadow-sm hover:shadow-md transition-all hover:border-[var(--prim-color)] duration-300">
-                <div className="relative w-full aspect-video overflow-hidden rounded-lg bg-neutral-300">
-                  <Image
-                    src={featured.image || "/placeholder-recipe.jpg"}
-                    alt={featured.title}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 50vw"
-                    className="object-cover"
-                  />
-                </div>
-                <div className="space-y-1 mt-5">
-                  <h3 className="text-lg font-semibold Unbounded">{featured.title}</h3>
-                  <p className="text-sm text-gray-500">
-                    {featured.category?.length ? featured.category.join(" · ") : "Sin categoría"}
-                  </p>
-                </div>
-                <Link
-                  href={`/UI-Components/Shop?id=${featured.id}`}
-                  className="w-full inline-flex px-4 py-2 mt-3 text-base font-medium text-[var(--prim-color)] bg-[var(--prim-light)]
-                             rounded-md hover:bg-[var(--prim-color)] hover:text-white transition items-center justify-center gap-2"
-                >
-                  Ver preparación <i className="bi bi-journal-arrow-right text-lg" />
-                </Link>
-              </div>
-            )}
           </aside>
 
           {/* Grid de recetas */}
@@ -299,33 +256,10 @@ export default function RecipesCatalog() {
               <h1 className="text-2xl font-bold flex items-center gap-2">
                 <i className="bi bi-egg-fried" /> Recetas
               </h1>
-              {/* Chips activos */}
-              <div className="mt-2 flex flex-wrap gap-2">
-                {selectedCat && (
-                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm bg-[var(--prim-light)] text-[var(--prim-color)]">
-                    <i className="bi bi-tag" /> {selectedCat}
-                    <button onClick={() => selectCategory("")} className="ml-1 hover:opacity-70">
-                      <i className="bi bi-x-lg" />
-                    </button>
-                  </span>
-                )}
-                {selectedTag && (
-                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm bg-neutral-100">
-                    <i className="bi bi-hash" /> {selectedTag}
-                    <button onClick={() => selectTag("")} className="ml-1 hover:opacity-70">
-                      <i className="bi bi-x-lg" />
-                    </button>
-                  </span>
-                )}
-              </div>
             </header>
 
             {loading && <p className="text-gray-500 mt-6">Cargando recetas…</p>}
-            {error && (
-              <p className="text-red-500 mt-6">
-                {error} — verifica que esté corriendo <code>/api/recipes</code>.
-              </p>
-            )}
+            {error && <p className="text-red-500 mt-6">{error}</p>}
 
             {!loading && !error && (
               <>
@@ -334,33 +268,38 @@ export default function RecipesCatalog() {
                     recipes.map((recipe) => (
                       <article
                         key={recipe.id}
-                        className="border border-gray-300 rounded-lg p-4 bg-white shadow-sm hover:shadow-md transition-all hover:border-[var(--prim-color)] duration-300"
+                        className="border border-gray-300 rounded-lg p-4 bg-white shadow-sm hover:shadow-md transition-all hover:border-[var(--prim-color)] duration-300 flex flex-col justify-between"
                       >
-                        <div className="relative w-full aspect-video overflow-hidden rounded-lg bg-neutral-300">
-                          <Image
-                            src={recipe.image || "/placeholder-recipe.jpg"}
-                            alt={recipe.title}
-                            fill
-                            sizes="(max-width: 768px) 100vw, 50vw"
-                            className="object-cover"
-                          />
-                        </div>
+                        <div>
+                          <div className="relative w-full aspect-video overflow-hidden rounded-lg bg-neutral-300">
+                            <Image
+                              src={recipe.image || "/placeholder-recipe.jpg"}
+                              alt={recipe.title}
+                              fill
+                              sizes="(max-width: 768px) 100vw, 50vw"
+                              className="object-cover"
+                            />
+                          </div>
 
-                        <div className="space-y-1 mt-5">
-                          <h2 className="text-base font-semibold Unbounded my-1">{recipe.title}</h2>
-                          <p className="text-sm text-gray-500">
-                            {recipe.category?.length ? recipe.category.slice(0, 3).join(" · ") : "Sin categoría"}
-                            {recipe.category?.length && recipe.category.length > 3 ? ` +${recipe.category.length - 3}` : ""}
-                          </p>
-                          <p className="text-sm text-gray-500">{recipe.ingredients?.length || 0} ingredientes</p>
+                          <div className="space-y-1 mt-5">
+                            <h2 className="text-base font-semibold Unbounded my-1">{recipe.title}</h2>
+                            <p className="text-sm text-gray-500">
+                              {recipe.category?.length
+                                ? recipe.category.slice(0, 3).join(" · ")
+                                : "Sin categoría"}
+                            </p>
+                            <p className="text-sm text-gray-500">
+                              {recipe.ingredients?.length || 0} ingredientes
+                            </p>
+                          </div>
                         </div>
 
                         <Link
                           href={`/UI-Components/Shop?id=${recipe.id}`}
-                          className="w-full inline-flex px-4 py-2 mt-3 text-base font-medium text-[var(--prim-color)] bg-[var(--prim-light)] 
+                          className="recipe-btn w-full inline-flex px-4 py-2 mt-3 text-base font-medium text-[var(--prim-color)] bg-[var(--prim-light)]
                                      rounded-md hover:bg-[var(--prim-color)] hover:text-white transition items-center justify-center gap-2"
                         >
-                          Ver preparación <i className="bi bi-journal-arrow-right text-lg" />
+                          Ver receta <i className="bi bi-journal-arrow-right text-lg" />
                         </Link>
                       </article>
                     ))
@@ -369,8 +308,8 @@ export default function RecipesCatalog() {
                   )}
                 </div>
 
-                {/* Paginación */}
-                <div className="mt-6 flex items-center justify-center gap-2">
+                {/* 🔁 Paginación */}
+                <div className="mt-8 flex items-center justify-center gap-3 flex-wrap">
                   <button
                     disabled={page <= 1}
                     onClick={() => {
@@ -381,11 +320,13 @@ export default function RecipesCatalog() {
                       else qs.delete("page");
                       router.replace(`${pathname}?${qs.toString()}`);
                     }}
-                    className="rounded-xl border px-4 py-2 hover:bg-neutral-50 disabled:opacity-50"
+                    className="rounded-xl border px-5 py-2 hover:bg-[var(--prim-light)] disabled:opacity-50 transition"
                   >
                     ← Anterior
                   </button>
+
                   <span className="text-sm text-neutral-500">Página {page}</span>
+
                   <button
                     disabled={page >= totalPages}
                     onClick={() => {
@@ -395,7 +336,7 @@ export default function RecipesCatalog() {
                       qs.set("page", String(newPage));
                       router.replace(`${pathname}?${qs.toString()}`);
                     }}
-                    className="rounded-xl border px-4 py-2 hover:bg-neutral-50 disabled:opacity-50"
+                    className="rounded-xl border px-5 py-2 hover:bg-[var(--prim-light)] disabled:opacity-50 transition"
                   >
                     Siguiente →
                   </button>

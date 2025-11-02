@@ -2,9 +2,10 @@
 import "bootstrap-icons/font/bootstrap-icons.css";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import toast from "react-hot-toast";
 
-type Ingredient = { name: string; measure: string };
+export type Ingredient = { name: string; measure: string; detail?: string };
 type Recipe = {
   id: string | number;
   title: string;
@@ -15,18 +16,82 @@ type Recipe = {
   tags?: string[];
 };
 
-type Props = {
-  id?: string; // llega por query param desde Shop/page
-};
+type Props = { id?: string };
 
 export default function ProductDetails({ id }: Props) {
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  // relacionadas
+  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [related, setRelated] = useState<Recipe[]>([]);
+  const printRef = useRef<HTMLDivElement>(null);
 
+  // ✅ Verifica sesión y favoritos
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    setIsLoggedIn(!!token);
+
+    if (token) {
+      fetch("/api/favoritos", { headers: { Authorization: `Bearer ${token}` } })
+        .then((res) => res.json())
+        .then((data) => {
+          if (Array.isArray(data)) {
+            setWishlist(
+              data.map((fav: { id_receta: string }) => fav.id_receta)
+            );
+          }
+        })
+        .catch(() => setWishlist([]));
+    }
+  }, []);
+
+  // ❤️ Manejar favoritos
+  const handleWishlist = async (r: Recipe) => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      toast("Inicia sesión para guardar tus recetas favoritas", {
+        icon: "🔐",
+        style: {
+          border: "1px solid #e5e7eb",
+          padding: "12px",
+          background: "#fff",
+        },
+      });
+      return;
+    }
+
+    const isFavorite = wishlist.includes(String(r.id));
+    const method = isFavorite ? "DELETE" : "POST";
+
+    try {
+      const res = await fetch("/api/favoritos", {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ id_receta: r.id }),
+      });
+
+      if (!res.ok) throw new Error();
+
+      if (isFavorite) {
+        setWishlist((prev) => prev.filter((id) => id !== String(r.id)));
+        toast("Receta eliminada de favoritos 💔");
+      } else {
+        setWishlist((prev) => [...prev, String(r.id)]);
+        toast("Receta añadida a favoritos ❤️");
+      }
+
+      window.dispatchEvent(new Event("storageUpdate"));
+    } catch {
+      toast.error("Error al actualizar favoritos");
+    }
+  };
+
+  // 🔎 Cargar receta y relacionadas
   useEffect(() => {
     let aborted = false;
     async function load() {
@@ -36,30 +101,33 @@ export default function ProductDetails({ id }: Props) {
           setLoading(false);
           return;
         }
+
         setLoading(true);
         setError(null);
-        // receta principal
+
         const res = await fetch(`/api/recipes/${id}`, { cache: "no-store" });
         if (!res.ok) throw new Error("No se pudo cargar la receta");
         const data = (await res.json()) as Recipe;
         if (aborted) return;
         setRecipe(data);
 
-        // relacionadas por primera categoría, excluye la propia
-        const primaryCat = data.category?.[0] || "";
-        if (primaryCat) {
-          const rs = await fetch(
-            `/api/recipes?categoria=${encodeURIComponent(primaryCat)}&limit=6`,
-            { cache: "no-store" }
+        // Cargar relacionadas
+        const cats = data.category ?? [];
+        const tags = data.tags ?? [];
+        const qs = new URLSearchParams();
+        cats.forEach((c) => qs.append("categoria", c));
+        tags.forEach((t) => qs.append("tag", t));
+        qs.set("limit", "15");
+
+        const rRes = await fetch(`/api/recipes?${qs.toString()}`, {
+          cache: "no-store",
+        });
+        if (rRes.ok) {
+          const result = await rRes.json();
+          const rel: Recipe[] = (result.items || []).filter(
+            (r: Recipe) => String(r.id) !== String(id)
           );
-          if (rs.ok) {
-            const list = await rs.json();
-            const items: Recipe[] = list.items || [];
-            const filtered = items.filter((r) => String(r.id) !== String(id));
-            if (!aborted) setRelated(filtered);
-          }
-        } else {
-          setRelated([]);
+          setRelated(rel.slice(0, 6));
         }
       } catch (e: any) {
         if (!aborted) setError(e?.message ?? "Error desconocido");
@@ -73,67 +141,164 @@ export default function ProductDetails({ id }: Props) {
     };
   }, [id]);
 
-  const prettySteps = useMemo(() => {
-    if (!recipe?.instructions) return [];
-    // divide por saltos de línea o números tipo "1. "
-    const raw = recipe.instructions
-      .replace(/\r/g, "")
-      .split(/\n+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .join(" ");
-    const parts = raw.split(/\s*(?:\d+[\.\)]|•|-)\s+/).filter(Boolean);
-    // si no pudo dividir, regresa 1 solo paso
-    return parts.length ? parts : [recipe.instructions];
-  }, [recipe]);
+  // 🧾 Procesar texto
+  const rawLines = (recipe?.instructions ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const stepLines = rawLines.filter((l) => /^\d+\./.test(l));
+  const extraLines = rawLines.filter((l) => /^[👥⏰⭐🥄🤖]/.test(l));
 
-  const copyIngredients = async () => {
+  // 📋 Copiar solo imagen, ingredientes y preparación
+  const handleCopy = async () => {
     if (!recipe) return;
-    const text = recipe.ingredients
-      .map((i) => `${i.name}${i.measure ? ` — ${i.measure}` : ""}`)
-      .join("\n");
+
+    const textParts = [
+      `🍽️ ${recipe.title}`,
+      recipe.image ? `[Imagen: ${recipe.image}]` : "",
+      "\n🧺 Ingredientes:",
+      ...recipe.ingredients.map(
+        (i) =>
+          `• ${i.name}${i.measure ? ` — ${i.measure}` : ""}${
+            i.detail ? ` (${i.detail})` : ""
+          }`
+      ),
+      "\n👩‍🍳 Preparación:",
+      ...stepLines.map((s) => `- ${s.replace(/^\d+\.\s*/, "")}`),
+    ];
+
+    const text = textParts.join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      alert("Ingredientes copiados ✅");
+      toast.success("Receta copiada al portapapeles ✅");
     } catch {
-      alert("No se pudieron copiar los ingredientes");
+      toast.error("No se pudo copiar la receta");
     }
   };
 
-  if (!id) {
-    return (
-      <main className="px-[8%] lg:px-[12%] py-10">
-        <h1 className="text-2xl font-bold">Falta id</h1>
-      </main>
-    );
-  }
+  // 🖨️ Imprimir solo la sección del detalle con imagen única
+  const handlePrint = () => {
+    if (!recipe) return;
 
-  if (loading) {
-    return (
-      <main className="px-[8%] lg:px-[12%] py-10">
-        <p className="text-gray-500">Cargando receta…</p>
-      </main>
-    );
-  }
+    // Convertir a URL absoluta si la imagen no es http
+    const absoluteImageURL = recipe.image?.startsWith("http")
+      ? recipe.image
+      : `${window.location.origin}${
+          recipe.image?.startsWith("/") ? recipe.image : `/${recipe.image}`
+        }`;
 
-  if (error || !recipe) {
+    const imageHTML = absoluteImageURL
+      ? `<img src="${absoluteImageURL}" alt="${recipe.title}" />`
+      : "";
+
+    const ingredientsHTML = `
+    <h2>🧺 Ingredientes</h2>
+    <ul>
+      ${recipe.ingredients
+        .map(
+          (i) =>
+            `<li><strong>${i.name}</strong>${
+              i.measure ? ` — ${i.measure}` : ""
+            }${i.detail ? ` (${i.detail})` : ""}</li>`
+        )
+        .join("")}
+    </ul>`;
+
+    const stepsHTML = `
+    <h2>👩‍🍳 Preparación</h2>
+    <ol>
+      ${recipe.instructions
+        .split("\n")
+        .filter((l) => l.trim() !== "")
+        .map((line) => `<li>${line.trim()}</li>`)
+        .join("")}
+    </ol>`;
+
+    const printWindow = window.open("", "_blank", "width=900,height=700");
+    if (printWindow) {
+      printWindow.document.write(`
+      <html>
+        <head>
+          <title>${recipe.title} — SaborBot</title>
+          <style>
+            body {
+              font-family: 'Segoe UI', sans-serif;
+              margin: 40px;
+              line-height: 1.6;
+              color: #222;
+            }
+            h1 {
+              color: #16a34a;
+              font-size: 2rem;
+              text-align: center;
+              margin-bottom: 20px;
+              font-family: 'Unbounded', sans-serif;
+            }
+            h2 {
+              color: #15803d;
+              margin-top: 25px;
+            }
+            ul, ol {
+              margin-left: 20px;
+            }
+            img {
+              display: block;
+              margin: 0 auto 25px auto;
+              max-width: 90%;
+              border-radius: 12px;
+            }
+            li {
+              margin-bottom: 6px;
+            }
+            footer {
+              text-align: center;
+              margin-top: 40px;
+              font-size: 12px;
+              color: #777;
+            }
+          </style>
+        </head>
+        <body>
+          <h1>${recipe.title}</h1>
+          ${imageHTML}
+          ${ingredientsHTML}
+          ${stepsHTML}
+          <footer>
+            <hr/>
+            <p>SaborBot — ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}</p>
+          </footer>
+        </body>
+      </html>
+    `);
+      printWindow.document.close();
+
+      printWindow.onload = () => {
+        printWindow.focus();
+        printWindow.print();
+      };
+    }
+  };
+
+  if (!id) return <main className="p-10">Falta id</main>;
+  if (loading)
+    return <main className="p-10 text-gray-500">Cargando receta…</main>;
+  if (error || !recipe)
     return (
-      <main className="px-[8%] lg:px-[12%] py-10">
+      <main className="p-10">
         <p className="text-red-500">No se encontró la receta.</p>
-        <Link
-          href="/UI-Components/Shop"
-          className="inline-flex mt-4 px-4 py-2 rounded-md border hover:bg-neutral-50"
-        >
+        <Link href="/UI-Components/Shop" className="underline">
           ← Volver al recetario
         </Link>
       </main>
     );
-  }
 
   return (
     <main className="px-[8%] lg:px-[12%] py-10">
-      <div className="flex flex-col lg:flex-row justify-between gap-6">
-        {/* Imagen */}
+      {/* Imagen + Info */}
+      <div
+        className="flex flex-col lg:flex-row justify-between gap-6"
+        ref={printRef}
+      >
         <div className="flex justify-center lg:w-[45%] border border-gray-300 rounded-2xl p-4 bg-white">
           <div className="relative w-full aspect-video overflow-hidden rounded-xl bg-neutral-100">
             <Image
@@ -143,22 +308,31 @@ export default function ProductDetails({ id }: Props) {
               sizes="(max-width: 768px) 100vw, 50vw"
               className="object-cover"
             />
+            <button
+              onClick={() => handleWishlist(recipe)}
+              className={`absolute top-4 right-4 w-9 h-9 cursor-pointer rounded-full flex items-center justify-center border shadow transition
+                ${
+                  wishlist.includes(String(recipe.id))
+                    ? "bg-[var(--prim-color)] text-white border-[var(--prim-color)]"
+                    : "bg-white/90 text-[var(--prim-color)] hover:bg-white"
+                }`}
+              title="Guardar en favoritos"
+            >
+              <i
+                className={`bi ${
+                  wishlist.includes(String(recipe.id))
+                    ? "bi-heart-fill"
+                    : "bi-heart"
+                } text-[15px]`}
+              />
+            </button>
           </div>
         </div>
 
-        {/* Info */}
         <div className="flex flex-col lg:w-[50%]">
-          <div className="flex items-center gap-2 text-sm text-neutral-500 mb-2">
-            <Link href="/UI-Components/Shop" className="hover:underline">
-              Recetas
-            </Link>
-            <span>›</span>
-            <span className="truncate">{recipe.title}</span>
-          </div>
+          <h1 className="Unbounded text-3xl mb-3">{recipe.title}</h1>
 
-          <h1 className="Unbounded text-3xl">{recipe.title}</h1>
-
-          {/* Chips de categorías */}
+          {/* Categorías y Tags */}
           <div className="mt-3 flex flex-wrap gap-2">
             {(recipe.category || []).map((c) => (
               <span
@@ -183,65 +357,75 @@ export default function ProductDetails({ id }: Props) {
           {/* Acciones */}
           <div className="mt-4 flex flex-wrap gap-2">
             <button
-              onClick={copyIngredients}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-md border hover:bg-neutral-50"
+              onClick={handleCopy}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-md border hover:bg-neutral-50 cursor-pointer"
             >
-              <i className="bi bi-clipboard-check" />
-              Copiar ingredientes
+              <i className="bi bi-clipboard-check" /> Copiar receta
             </button>
             <button
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-md border hover:bg-neutral-50"
+              onClick={handlePrint}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-md border hover:bg-neutral-50 cursor-pointer"
             >
-              <i className="bi bi-printer" />
-              Imprimir
+              <i className="bi bi-printer" /> Imprimir
+            </button>
+            <button
+              onClick={() => handleWishlist(recipe)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-md border hover:bg-neutral-50 cursor-pointer"
+            >
+              <i
+                className={`bi ${
+                  wishlist.includes(String(recipe.id))
+                    ? "bi-heart-fill text-[var(--prim-color)]"
+                    : "bi-heart"
+                }`}
+              />
+              Favorito
             </button>
           </div>
         </div>
       </div>
 
-      {/* Ingredientes + Preparación */}
-      <section className="border border-gray-300 mt-10 rounded-lg p-5 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4">
-          <span className="bg-[var(--prim-color)] px-4 py-2 text-white font-semibold text-lg rounded-full">
-            Detalles de la receta
-          </span>
-          <span className="px-4 py-2 text-[var(--prim-color)] font-semibold text-lg rounded-full flex gap-2 bg-[var(--prim-light)]">
-            <i className="bi bi-egg-fried" /> SaborBot
-          </span>
-        </div>
-
-        <div className="mt-6 grid gap-8 md:grid-cols-2">
+      {/* Ingredientes y preparación */}
+      <section
+        className="border border-gray-300 mt-10 rounded-lg p-5 bg-white"
+        ref={printRef}
+      >
+        <div className="grid gap-8 md:grid-cols-2">
           <div>
             <h2 className="Unbounded text-xl mb-3 flex items-center gap-2">
               <i className="bi bi-basket" /> Ingredientes
             </h2>
             <ul className="list-disc pl-6 space-y-1">
               {recipe.ingredients?.map((i, idx) => (
-                <li key={idx} className="text-gray-700">
+                <li key={idx}>
                   <span className="font-medium">{i.name}</span>
                   {i.measure ? ` — ${i.measure}` : ""}
+                  {i.detail ? ` (${i.detail})` : ""}
                 </li>
               ))}
             </ul>
           </div>
-
           <div>
             <h2 className="Unbounded text-xl mb-3 flex items-center gap-2">
               <i className="bi bi-journal-text" /> Preparación
             </h2>
             <ol className="list-decimal pl-6 space-y-2 leading-relaxed">
-              {prettySteps.map((s, idx) => (
-                <li key={idx} className="text-gray-700">
-                  {s}
-                </li>
+              {stepLines.map((s, idx) => (
+                <li key={idx}>{s.replace(/^\d+\.\s*/, "")}</li>
               ))}
             </ol>
+            {extraLines.length > 0 && (
+              <div className="mt-4 space-y-2">
+                {extraLines.map((line, idx) => (
+                  <div key={idx}>{line}</div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Relacionadas */}
+      {/* Recetas relacionadas */}
       {related.length > 0 && (
         <section className="mt-10">
           <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
@@ -249,25 +433,48 @@ export default function ProductDetails({ id }: Props) {
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {related.map((r) => (
-              <Link
+              <div
                 key={r.id}
-                href={`/UI-Components/Shop?id=${r.id}`}
-                className="border border-gray-300 rounded-lg p-3 hover:shadow-md transition"
+                className="relative border border-gray-300 rounded-lg p-3 hover:shadow-md transition group"
               >
-                <div className="relative w-full aspect-video overflow-hidden rounded-md bg-neutral-100">
-                  <Image
-                    src={r.image || "/placeholder-recipe.jpg"}
-                    alt={r.title}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 50vw"
-                    className="object-cover"
-                  />
-                </div>
-                <h4 className="mt-3 font-semibold">{r.title}</h4>
-                <p className="text-sm text-neutral-500">
-                  {(r.category || []).slice(0, 2).join(" · ") || "Sin categoría"}
-                </p>
-              </Link>
+                <Link href={`/UI-Components/Shop?id=${r.id}`} className="block">
+                  <div className="relative w-full aspect-video overflow-hidden rounded-md bg-neutral-100">
+                    <Image
+                      src={r.image || "/placeholder-recipe.jpg"}
+                      alt={r.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      className="object-cover"
+                    />
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleWishlist(r);
+                      }}
+                      className={`absolute top-3 right-3 w-8 h-8 rounded-full border flex items-center justify-center transition
+                        ${
+                          wishlist.includes(String(r.id))
+                            ? "bg-[var(--prim-color)] text-white border-[var(--prim-color)]"
+                            : "bg-white/90 text-[var(--prim-color)] hover:bg-white"
+                        }`}
+                      title="Guardar en favoritos"
+                    >
+                      <i
+                        className={`bi ${
+                          wishlist.includes(String(r.id))
+                            ? "bi-heart-fill"
+                            : "bi-heart"
+                        } text-[13px]`}
+                      />
+                    </button>
+                  </div>
+                  <h4 className="mt-3 font-semibold">{r.title}</h4>
+                  <p className="text-sm text-neutral-500">
+                    {(r.category || []).slice(0, 2).join(" · ") ||
+                      "Sin categoría"}
+                  </p>
+                </Link>
+              </div>
             ))}
           </div>
         </section>

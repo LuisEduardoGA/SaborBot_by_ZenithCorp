@@ -2,7 +2,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-export type Ingredient = { name: string; measure: string };
+export type Ingredient = { name: string; measure: string; detail?: string };
 export type Recipe = {
   id: string; // ← fuerza string
   title: string;
@@ -49,6 +49,7 @@ export async function loadRecipes() {
         ? raw.ingredientes.map((i: any) => ({
             name: (i?.nombre ?? i?.name ?? "").toString().trim(),
             measure: (i?.medida ?? i?.measure ?? "").toString().trim(),
+            detail: (i?.detalle ?? i?.detail ?? "").toString().trim(),
           }))
         : [],
       instructions:

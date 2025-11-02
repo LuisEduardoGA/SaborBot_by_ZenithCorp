@@ -1,38 +1,10 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
-import "bootstrap-icons/font/bootstrap-icons.css";
-import Image, { StaticImageData } from "next/image";
-import { useEffect, useMemo, useState } from "react";
-
+import { useEffect, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
 import "swiper/css";
-
-// Imágenes disponibles (puedes ajustarlas libremente)
-import Category1 from "@/public/Category1.png";
-import Category2 from "@/public/Category2.png";
-import Category3 from "@/public/Category3.png";
-import Category4 from "@/public/Category4.png";
-import Category5 from "@/public/Category5.png";
-import Category6 from "@/public/Category6.png";
-import Category7 from "@/public/Category7.png";
-import Category8 from "@/public/Category8.png";
-import Category9 from "@/public/Category9.png";
-import Category10 from "@/public/Category10.png";
-
-// Map opcional de categoría → imagen
-const IMAGE_MAP: Record<string, StaticImageData> = {
-  Desayunos: Category1,
-  Postres: Category2,
-  Platillos: Category3,
-  Ensaladas: Category4,
-  Bebidas: Category5,
-  Snacks: Category6,
-  Sopas: Category7,
-  Pastas: Category8,
-  Veganas: Category9,
-  Rápidas: Category10,
-};
 
 type Ingredient = { name: string; measure: string };
 type Recipe = {
@@ -42,6 +14,7 @@ type Recipe = {
   ingredients: Ingredient[];
   instructions: string;
   category: string[];
+  tags?: string[];
 };
 
 type ApiList = {
@@ -52,14 +25,8 @@ type ApiList = {
   items: Recipe[];
 };
 
-type CatCard = {
-  name: string;
-  count: number;
-  image: StaticImageData;
-};
-
-export default function Category() {
-  const [items, setItems] = useState<Recipe[]>([]);
+export default function RecipesSlider() {
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -67,13 +34,14 @@ export default function Category() {
     (async () => {
       try {
         setLoading(true);
-        const res = await fetch(`/api/recipes?limit=9999`, { cache: "no-store" });
-        if (!res.ok) throw new Error("No se pudieron cargar las categorías.");
+        const res = await fetch("/api/recipes?limit=20", { cache: "no-store" });
+        if (!res.ok) throw new Error("No se pudieron cargar las recetas.");
         const data = (await res.json()) as ApiList;
         if (aborted) return;
-        setItems(data.items || []);
-      } catch {
-        if (!aborted) setItems([]);
+        setRecipes(data.items || []);
+      } catch (err) {
+        console.error("Error al cargar recetas:", err);
+        if (!aborted) setRecipes([]);
       } finally {
         if (!aborted) setLoading(false);
       }
@@ -83,75 +51,67 @@ export default function Category() {
     };
   }, []);
 
-  // Construye categorías únicas + conteo real
-  const categories: CatCard[] = useMemo(() => {
-    const counts = new Map<string, number>();
-    items.forEach((r) => {
-      (r.category || []).forEach((c) => {
-        const name = (c || "").trim();
-        if (!name) return;
-        counts.set(name, (counts.get(name) || 0) + 1);
-      });
-    });
-
-    // Orden alfabético (locale es)
-    const names = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b, "es"));
-
-    return names.map((name) => ({
-      name,
-      count: counts.get(name) || 0,
-      image: IMAGE_MAP[name] || Category1, // fallback
-    }));
-  }, [items]);
-
   return (
     <div className="px-[8%] lg:px-[12%] py-10">
-      <div className="flex justify-between items-end mb-6">
-        <h2 className="text-3xl Unbounded">Explora por categoría</h2>
-        <Link href="/UI-Components/Shop" className="text-[var(--prim-color)] hover:underline">
+      <div className="flex justify-between items-end mb-8 flex-wrap">
+        <h2 className="text-4xl Unbounded mb-2 sm:mb-0">Explora recetas</h2>
+        <Link
+          href="/UI-Components/Shop"
+          className="text-[var(--prim-color)] hover:underline text-lg"
+        >
           Ver todas →
         </Link>
       </div>
 
       {loading ? (
-        <p className="text-gray-500">Cargando categorías…</p>
-      ) : categories.length ? (
+        <p className="text-gray-500">Cargando recetas…</p>
+      ) : recipes.length ? (
         <Swiper
-          slidesPerView={8}
-          spaceBetween={20}
-          loop
           modules={[Autoplay]}
-          autoplay={{ delay: 1500 }}
-          speed={1500}
+          autoplay={{ delay: 2500, disableOnInteraction: false }}
+          loop={true}
+          speed={1200}
+          spaceBetween={16} // 🔹 1rem exacto
+          slidesPerView={6}
           breakpoints={{
-            1200: { slidesPerView: 8 },
-            991:  { slidesPerView: 5 },
-            767:  { slidesPerView: 4 },
-            575:  { slidesPerView: 3 },
-            0:    { slidesPerView: 3 },
+            1600: { slidesPerView: 6, spaceBetween: 16 },
+            1280: { slidesPerView: 5, spaceBetween: 14 },
+            1024: { slidesPerView: 4, spaceBetween: 12 },
+            820: { slidesPerView: 3.5, spaceBetween: 10 },
+            640: { slidesPerView: 3, spaceBetween: 8 },
+            430: { slidesPerView: 2.5, spaceBetween: 8 },
+            375: { slidesPerView: 2, spaceBetween: 6 },
+            0: { slidesPerView: 1.8, spaceBetween: 5 },
           }}
         >
-          {categories.map((cat) => (
-            <SwiperSlide key={cat.name}>
+          {recipes.map((r) => (
+            <SwiperSlide key={r.id}>
               <Link
-                href={`/UI-Components/Shop?categoria=${encodeURIComponent(cat.name)}`}
-                className="category-wrap flex flex-col justify-center items-center cursor-pointer"
+                href={`/UI-Components/Shop?id=${r.id}`}
+                className="flex flex-col justify-center items-center text-center cursor-pointer"
               >
-                <div className="category-image">
-                  <Image src={cat.image} alt={cat.name} className="transition-all duration-300" />
+                <div className="relative w-[140px] h-[140px] md:w-[150px] md:h-[150px] lg:w-[170px] lg:h-[170px] bg-[#EAF8EE] hover:scale-105 transition-all duration-300 overflow-hidden recipe-shape">
+                  <Image
+                    src={r.image || "/placeholder-recipe.jpg"}
+                    alt={r.title}
+                    width={300}
+                    height={300}
+                    className="object-cover w-full h-full"
+                    quality={95}
+                    priority
+                  />
                 </div>
-                <div className="category-info my-2 flex flex-col justify-center text-center">
-                  <h3 className="text-lg Unbounded hover:text-[var(--prim-color)] transition-all duration-300">
-                    {cat.name}
+                <div className="mt-3 px-2 max-w-[160px]">
+                  <h3 className="text-xs sm:text-sm md:text-base text-gray-600 Unbounded leading-tight hover:text-[var(--prim-color)] transition-all duration-300 line-clamp-2">
+                    {r.title}
                   </h3>
-                  <p className="text-gray-500">{cat.count} recetas</p> {/* ← conteo exacto */}
                 </div>
               </Link>
             </SwiperSlide>
           ))}
         </Swiper>
       ) : (
-        <p className="text-gray-500">No hay categorías disponibles.</p>
+        <p className="text-gray-500">No hay recetas disponibles.</p>
       )}
     </div>
   );

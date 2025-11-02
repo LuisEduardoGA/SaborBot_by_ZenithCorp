@@ -6,6 +6,7 @@ import Navbar from "./Components/Navbar/Navbar";
 import {Toaster} from "react-hot-toast";
 import Footer from "./Components/Footer/Footer";
 
+
 const unbounded = Unbounded({ variable: "--font-unbounded", subsets: ["latin"], display: "swap" });
 const merienda = Merienda({ variable: "--font-merienda", subsets: ["latin"], display: "swap" });
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });

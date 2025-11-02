@@ -8,6 +8,7 @@
 :root {
   --prim-color: #299e60;
   --prim-light: #E6F9EF;
+  --prim-dark: #1f784a;
   --white-color: #fff;
   --black-color: #000;
 
@@ -16,7 +17,20 @@
 
   --transition-regular: 0.3s;
   --transition-slow: 0.6s;
+
+
+  --page-x: 8%;
+  --searchW: clamp(480px, 50vw, 820px);
+  --search-text: clamp(0.85rem, 0.8rem + 0.3vw, 1rem);
+  --topnav-text: clamp(0.78rem, 0.74rem + 0.25vw, 0.9rem);
+  --topnav-py: 0.5rem;
+
+
+  --prim-color: #16a34a;
+  --prim-light: #e6f9ef;
+
 }
+
 
 * {
   scroll-behavior: smooth;
@@ -31,6 +45,20 @@
 }
 
 /*NavBar */
+@media (min-width: 1024px){
+  :root{
+    --page-x: 12%;
+    --topnav-py: 0.75rem;
+  }
+}
+
+@media (min-width:1280px){
+  :root{
+    --searchW: clamp(640px, 42vw, 980px);
+  }
+}
+
+
 .menu-link a {
   font-weight: 600;
   transition: var(--transition-regular);
@@ -61,18 +89,22 @@
   }
 }
 
+
+
 /* HERO */
 .Hero {
   background-color: #D3EBC0;
   background-image: url(../public/hero-bg.png);
   width: 100%;
-  height: 60vh;
+  /* height: 60vh; */
   border-radius: 20px;
+  overflow: visible;  
 }
 
 .hero-wrap h1 {
   opacity: 0;
   animation: Anim-top var(--transition-slow) 1s forwards linear;
+  line-height: 1.12; 
 }
 
 .hero-wrap p {
@@ -120,6 +152,56 @@
   }
 }
 
+
+@media (min-width: 1024px) and (max-width: 1280px) {
+  .Hero {
+    display: flex;
+    align-items: center;          
+    justify-content: center;
+    min-height: 55vh;              
+    padding-top: 0;               
+    padding-bottom: 0;
+  }
+
+  .hero-wrap {
+    display: flex;
+    align-items: center;           
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .hero-wrap h1 {
+    font-size: 1.9rem;             
+    line-height: 1.15;
+    margin: 0;                     
+  }
+
+  .hero-wrap p {
+    font-size: 0.95rem;
+    max-width: 34rem;
+    margin: 0.8rem 0;              
+  }
+
+  .hero-wrap a,
+  .hero-wrap button {
+    padding: 0.55rem 1.3rem;
+    font-size: 0.9rem;
+    margin-top: 0.6rem;            
+  }
+
+  .hero-image {
+    width: 80%;                   
+    max-width: 480px;
+  }
+
+  .hero-image img {
+    object-fit: contain;
+    height: auto;
+  }
+}
+
+
 /* Categorys */
 .category-wrap:hover img {
   transform: scale(1.1);
@@ -135,6 +217,106 @@
   justify-content: center;
 }
 
+.recipe-shape {
+  clip-path: circle(50% at 50% 50%);
+  background-color: var(--prim-light);
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  width: 150px !important;
+  height: 150px !important;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto;
+}
+
+.recipe-shape img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.3s ease;
+}
+
+.recipe-shape:hover img {
+  transform: scale(1.08);
+}
+
+.recipe-shape:hover {
+  transform: scale(1.05) translateY(-4px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
+}
+
+.recipe-shape + div h3 {
+  font-size: 0.85rem;
+  color: #555;
+  font-weight: 500;
+  margin-top: 0.4rem;
+  text-align: center;
+  max-width: 160px;
+  line-height: 1.2rem;
+}
+
+.recipe-shape + div h3:hover {
+  color: var(--prim-color);
+}
+
+.swiper-slide {
+  padding: 0 12px !important; 
+}
+
+@media (max-width: 1280px) {
+  .recipe-shape {
+    width: 135px !important;
+    height: 135px !important;
+  }
+  .recipe-shape + div h3 {
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 991px) {
+  .recipe-shape {
+    width: 120px !important;
+    height: 120px !important;
+  }
+  .recipe-shape + div h3 {
+    font-size: 0.65rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .recipe-shape {
+    width: 125px !important;
+    height: 125px !important;
+  }
+  .recipe-shape + div h3 {
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 575px) {
+  .recipe-shape {
+    width: 115px !important;
+    height: 115px !important;
+  }
+  .recipe-shape + div h3 {
+    font-size: 0.75rem;
+  }
+}
+
+
+/* Banners */
+@media (max-width: 1024px) and (min-width: 900px) {
+  .banner-content h2 {
+    font-size: 1.6rem !important;
+    line-height: 2.2rem !important;
+  }
+}
+
+
+
 /* Deals */
 .deals-wrap {
   background-image: url(../public/Deals-bg1.png);
@@ -145,6 +327,114 @@
 .deals-wrap2 {
   background-image: url(../public/Deals-bg2.png);
 }
+
+
+.recipe-card {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%; 
+}
+.recipe-card > div:last-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-grow: 1;
+}
+
+.nest-hub-grid,
+.nest-hub-max-grid {
+  align-items: stretch !important; 
+}
+
+.recipe-card > .p-4 {
+  flex: 1; 
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+
+.recipe-card a.mt-auto {
+  margin-top: auto !important;
+}
+
+.recipe-card a.mt-auto {
+  margin-bottom: 0.5rem;
+}
+
+.recipe-card h4 {
+  min-height: 3rem; 
+  display: flex;
+  align-items: flex-start;
+}
+
+@media (min-width: 768px) {
+  .recipe-card {
+    max-width: 350px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .recipe-card {
+    max-width: 360px;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1080px) {
+  .nest-hub-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    justify-items: center;
+    align-items: stretch;
+    gap: 1.25rem;
+  }
+
+  .nest-hub-grid .last-centered:nth-last-child(1):nth-child(3n + 1) {
+    grid-column: 2 / span 1;
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1360px) {
+  .nest-hub-max-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    justify-items: center;
+    align-items: stretch;
+    gap: 1.5rem;
+  }
+
+  .nest-hub-max-grid .last-centered:nth-last-child(2):nth-child(4n + 1) {
+    grid-column: 2 / span 2;
+  }
+
+  .nest-hub-max-grid .last-centered:nth-last-child(1):nth-child(4n + 1) {
+    grid-column: 2 / span 2;
+  }
+}
+
+@media (min-width: 1360px) and (max-width: 1500px) {
+  .nest-hub-max-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    justify-items: center;
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .recipe-card h4 {
+    min-height: 3rem;
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .recipe-card .text-sm {
+    line-height: 1.3rem;
+  }
+}
+
 
 /* Products */
 .product-wrap img {
@@ -182,10 +472,21 @@
   border-bottom-right-radius: 50px;
 }
 
+
+/*HotDeals*/
 .hot-deal-banner {
   background-color: var(--prim-color);
   position: relative;
   z-index: 5;
+  aspect-ratio: 3/4;
+  max-width: 340px; 
+  padding: 1.8rem 1.2rem !important;
+  border-radius: 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
 }
 
 .hot-deal-banner:after {
@@ -203,7 +504,271 @@
   opacity: 0.1;
 }
 
-/* Best Sales Banner */
+.hot-deal-banner h2,
+.hot-deal-banner h1 {
+  font-size: 2rem !important;
+  line-height: 2.2rem !important;
+  color: white;
+  font-family: 'Merienda', cursive;
+}
+
+.hot-deal-banner p {
+  font-size: 0.9rem !important;
+  line-height: 1.3rem !important;
+  color: white;
+  margin-bottom: 1rem;
+}
+
+.hot-deals-section .title {
+  margin-top: 0.5rem !important;
+  margin-bottom: 1.5rem !important;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.hot-deals-section .title h2,
+.hot-deals-section .title h1 {
+  font-family: 'Unbounded', sans-serif;
+  font-weight: 600;
+  font-size: 2.2rem;
+  line-height: 1.2;
+  color: #000;
+}
+
+.hot-deals-section .title a {
+  border: 1px solid #000;
+  padding: 0.5rem 1rem;
+  border-radius: 0.4rem;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.hot-deals-section .title a:hover {
+  background-color: var(--prim-color);
+  border-color: var(--prim-color);
+  color: #fff;
+}
+
+.hot-deals-swiper {
+  overflow: hidden !important;
+  width: 100%;
+  max-width: 100%;
+  padding-bottom: 1.5rem !important;
+}
+
+.hot-deals-swiper .swiper-wrapper {
+  align-items: stretch !important;
+}
+
+.hot-deals-swiper .swiper-slide {
+  display: flex;
+  justify-content: center;
+}
+
+.hot-deals-swiper .recipe-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  max-width: 310px; 
+  width: 100%;
+  border: 1px solid #e5e7eb;
+  border-radius: 1rem;
+  overflow: hidden;
+  background-color: white;
+  transition: 0.3s ease;
+}
+
+.hot-deals-swiper .recipe-card:hover {
+  border-color: var(--prim-color);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.hot-deals-swiper .recipe-card .relative {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background-color: #f4f4f4;
+  overflow: hidden;
+}
+
+.hot-deals-swiper .recipe-card img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  display: block;
+  margin: 0 auto;
+}
+
+.hot-deals-swiper .recipe-card > .p-4 {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hot-deals-swiper .recipe-card a.mt-auto {
+  margin-top: auto !important;
+  white-space: nowrap !important;
+}
+
+.hot-deals-swiper .swiper-slide {
+  width: 290px !important;
+}
+
+@media (min-width: 1360px) {
+  .hot-deals-swiper .swiper-slide {
+    width: 320px !important;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1359px) {
+  .hot-deals-swiper .swiper-slide {
+    width: 280px !important;
+  }
+}
+
+.hot-deals-section {
+  overflow: hidden !important;
+}
+
+.recipe-card {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: auto;
+}
+
+.recipe-card > div:last-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-grow: 1;
+}
+
+.recipe-card a.mt-auto {
+  margin-top: auto;
+}
+
+.recipe-card h4 {
+  min-height: 3rem;
+  display: flex;
+  align-items: flex-start;
+}
+
+
+@media (max-width: 768px) {
+  .hot-deals-swiper .swiper-slide {
+    width: 100% !important; 
+    justify-content: center !important;
+  }
+
+  .hot-deals-swiper .swiper-wrapper {
+    justify-content: flex-start !important;
+  }
+
+  .hot-deals-swiper {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+  }
+
+  .hot-deals-swiper .recipe-card {
+    margin: 0 auto;
+  }
+}
+
+
+@media (min-width: 1000px) and (max-width: 1080px) {
+  .nest-hub-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    justify-items: center;
+    align-items: stretch;
+    gap: 1.25rem;
+  }
+
+  .nest-hub-grid .last-centered:nth-last-child(1):nth-child(3n + 1) {
+    grid-column: 2 / span 1;
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1360px) {
+  .nest-hub-max-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    justify-items: center;
+    align-items: stretch;
+    gap: 1.5rem;
+  }
+
+  .nest-hub-max-grid .last-centered:nth-last-child(2):nth-child(4n + 1) {
+    grid-column: 2 / span 2;
+  }
+
+  .nest-hub-max-grid .last-centered:nth-last-child(1):nth-child(4n + 1) {
+    grid-column: 2 / span 2;
+  }
+}
+
+@media (min-width: 1360px) and (max-width: 1500px) {
+  .nest-hub-max-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    justify-items: center;
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  .recipe-card h4 {
+    min-height: 3rem;
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .recipe-card .text-sm {
+    line-height: 1.3rem;
+  }
+}
+
+
+/* Vendors */
+/* ----- RESPONSIVE PARA NEST HUB (1024x600) ----- */
+@media (max-width: 1100px) and (min-width: 900px) {
+  .grid-cols-4 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  .grid {
+    justify-content: center !important;
+  }
+
+  .title h2 {
+    font-size: 1.5rem !important;
+  }
+
+  .text-2xl {
+    font-size: 1.25rem !important;
+  }
+
+  .text-sm {
+    font-size: 0.8rem !important;
+  }
+
+  .p-5 {
+    padding: 1rem !important;
+  }
+
+  .tag-thumb {
+    width: 70px !important;
+    height: 70px !important;
+  }
+}
+
+
 .best-sale-banner {
   background-image: url(../public/BestSales/special-snacks.png)
 }
@@ -244,19 +809,179 @@
   z-index: 1;
 }
 
-.short-product-info h2 {
-  display: -webkit-box;
-  display: -webkit-box;
-  display: box;
-  line-clamp: 1;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.short-product:hover img{
+.short-product:hover img {
   border-color: var(--prim-color);
   transition: var(--transition-regular);
+}
+
+/* Cursor pointer para corazones */
+.short-product button {
+  cursor: pointer;
+}
+
+/* Ajustes globales para evitar que se deformen las imágenes */
+.short-product .relative {
+  min-width: 70px;
+  min-height: 70px;
+}
+
+/* NEST HUB: 1024x600 */
+@media (max-width: 1100px) and (min-width: 900px) {
+  .short-product img {
+    object-fit: cover;
+    min-height: 85px;
+  }
+
+  .short-product h3 {
+    font-size: 13px !important;
+  }
+
+  .short-product h5,
+  .short-product p {
+    font-size: 11px !important;
+  }
+
+  .short-product-title h2 {
+    font-size: 17px !important;
+  }
+}
+
+/* NEST HUB MAX: 1280x800 */
+@media (min-width: 1101px) and (max-width: 1350px) {
+  .short-product img {
+    object-fit: cover;
+    min-height: 95px;
+  }
+
+  .short-product h3 {
+    font-size: 14px !important;
+  }
+
+  .short-product-title h2 {
+    font-size: 18px !important;
+  }
+}
+
+/* Desktop mayor a 1360px */
+@media (min-width: 1360px) {
+  .short-product h3 {
+    font-size: 15px;
+  }
+
+  .short-product-title h2 {
+    font-size: 19px;
+  }
+
+  .short-product img {
+    min-height: 100px;
+  }
+}
+
+
+/* Brands */
+.brand-logo-wrapper {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.brand-logo-wrapper img {
+  object-fit: contain !important;
+}
+
+@media (max-width: 1100px) and (min-width: 900px) {
+  .regional-title {
+    font-size: 2.5rem !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .regional-title {
+    text-align: center !important;
+  }
+}
+
+
+/* Benefit*/
+/* ---------- BENEFITS SECTION ---------- */
+
+.feature-card {
+  transition: all 0.3s ease;
+}
+
+.feature-card .icon {
+  width: 50px;
+  height: 50px;
+  font-size: 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Desktop grande */
+@media (min-width: 1200px) {
+  .feature-card {
+    transform: scale(0.95);
+    padding: 1rem 0.8rem !important;
+  }
+  .feature-card h2 {
+    font-size: 1.05rem;
+  }
+  .feature-card p {
+    font-size: 0.9rem;
+  }
+  .feature-card .icon {
+    width: 44px;
+    height: 44px;
+    font-size: 1.2rem;
+  }
+}
+
+/* Nest Hub */
+@media (max-width: 1100px) and (min-width: 900px) {
+  .feature-card {
+    transform: scale(0.9);
+    padding: 0.8rem 0.7rem !important;
+  }
+  .feature-card h2 {
+    font-size: 1rem;
+  }
+  .feature-card p {
+    font-size: 0.85rem;
+  }
+  .feature-card .icon {
+    width: 42px;
+    height: 42px;
+    font-size: 1.1rem;
+  }
+}
+
+/* Tablet */
+@media (max-width: 899px) and (min-width: 768px) {
+  .feature-card {
+    transform: scale(0.85);
+  }
+  .feature-card h2 {
+    font-size: 0.95rem;
+  }
+  .feature-card p {
+    font-size: 0.8rem;
+  }
+  .feature-card .icon {
+    width: 38px;
+    height: 38px;
+    font-size: 1rem;
+  }
+}
+
+/* Móvil */
+@media (max-width: 767px) {
+  .feature-card {
+    transform: scale(1);
+  }
 }
 
 /* Newsletter */
@@ -352,5 +1077,329 @@
   .banner h1 {
     font-size: 1.6rem;
     line-height: 3rem;
+  }
+}
+
+
+
+/*Shop*/
+
+@media (max-width: 767px) {
+  .recipes-container {
+    margin-top: -4.5rem !important;
+    padding-top: 0 !important;
+  }
+}
+
+
+@media (max-width: 1100px) and (min-width: 900px) {
+  .recipe-btn {
+    font-size: 0.85rem !important;
+    padding: 0.4rem 0.6rem !important;
+  }
+
+  .recipe-btn i {
+    font-size: 1rem !important;
+  }
+
+  article h2 {
+    font-size: 0.95rem !important;
+  }
+
+  article p {
+    font-size: 0.8rem !important;
+  }
+}
+
+@media (min-width: 1200px) {
+  article {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+  }
+
+  .recipe-btn {
+    align-self: center;
+    font-size: 0.9rem;
+    padding: 0.45rem 0.8rem;
+    transition: all 0.25s ease;
+  }
+
+  .recipe-btn:hover {
+    transform: scale(1.03);
+    box-shadow: 0 4px 10px rgba(0, 128, 0, 0.15);
+  }
+
+  .recipe-btn i {
+    font-size: 1.1rem;
+  }
+}
+
+
+/*Chatbot grande*/
+@keyframes chatFade {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-chatFade {
+  animation: chatFade 0.4s ease-in-out;
+}
+
+
+
+/*Chatbot chico*/
+#chatbot-toggler {
+  position: fixed;
+  bottom: 20px;
+  right: 25px;
+  border: none;
+  height: 48px;
+  width: 48px;
+  display: flex;
+  cursor: pointer;
+  border-radius: 50%;
+  background: var(--prim-color);
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s ease;
+  z-index: 99999999;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+#chatbot-toggler i {
+  color: #fff;
+  font-size: 1.3rem;
+}
+
+.container.show-chatbot #chatbot-toggler {
+  transform: rotate(90deg);
+  background: var(--prim-dark);
+}
+
+.chatbot-popup {
+  position: fixed;
+  opacity: 0;
+  pointer-events: none;
+  bottom: 80px;
+  right: 25px;
+  width: 340px;
+  transform: scale(0.2);
+  overflow: hidden;
+  background: #fff;
+  border-radius: 18px;
+  transform-origin: bottom right;
+  box-shadow: 0 0 60px 0 rgba(0, 0, 0, 0.2),
+              0 15px 40px -20px rgba(0, 0, 0, 0.4);
+  transition: all 0.2s ease;
+  z-index: 99999999;
+}
+
+.container.show-chatbot .chatbot-popup {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+/* Header */
+.chatbot-popup .chat-header {
+  display: flex;
+  padding: 12px 18px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--prim-color);
+}
+
+.chat-header .header-info {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.header-info svg {
+  height: 30px;
+  width: 30px;
+  padding: 5px;
+  flex-shrink: 0;
+  fill: var(--prim-color);
+  background: #fff;
+  border-radius: 50%;
+}
+
+.header-info .logo-text {
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.chat-header button {
+  height: 35px;
+  width: 35px;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  font-size: 1.6rem;
+  border-radius: 50%;
+  background: transparent;
+  transition: 0.2s ease;
+}
+
+.chat-header button:hover {
+  background: var(--prim-dark);
+}
+
+/* Cuerpo */
+.chat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  height: 380px;
+  margin-bottom: 70px;
+  overflow-y: auto;
+  padding: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--prim-light) transparent;
+}
+
+.chat-body::-webkit-scrollbar {
+  width: 8px;
+}
+.chat-body::-webkit-scrollbar-thumb {
+  background-color: var(--prim-light);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.chat-body:hover::-webkit-scrollbar-thumb {
+  background-color: #bfe9cf;
+}
+
+.chat-body .message {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.chat-body .bot-message svg {
+  height: 28px;
+  width: 28px;
+  padding: 5px;
+  fill: #fff;
+  background: var(--prim-color);
+  border-radius: 50%;
+}
+
+.chat-body .message .message-text {
+  padding: 10px 14px;
+  max-width: 75%;
+  font-size: 0.9rem;
+  word-wrap: break-word;
+  white-space: pre-line;
+}
+
+.chat-body .bot-message .message-text {
+  background: var(--prim-light);
+  border-radius: 13px 13px 13px 3px;
+}
+
+.chat-body .user-message {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.chat-body .user-message .message-text {
+  color: #fff;
+  background: var(--prim-color);
+  border-radius: 13px 13px 3px 13px;
+}
+
+/* Footer */
+.chat-footer {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  background: #fff;
+  border-radius: 32px;
+  padding: 12px 18px 15px;
+}
+
+.chat-footer .chat-form {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 32px;
+  outline: 1px solid #ccc;
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+}
+
+.chat-footer .chat-form:focus-within {
+  outline: 2px solid var(--prim-color);
+}
+
+.chat-form .message-input {
+  border: none;
+  outline: none;
+  width: 100%;
+  background: none;
+  height: 42px;
+  padding: 0 15px;
+  font-size: 0.9rem;
+}
+
+.chat-form button {
+  height: 32px;
+  width: 32px;
+  border: none;
+  display: none;
+  outline: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  color: #fff;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--prim-color);
+  transition: 0.2s ease;
+}
+
+.chat-form button:hover {
+  background: var(--prim-dark);
+}
+
+.chat-form .message-input:valid~button {
+  display: block;
+}
+
+/* Responsive */
+@media (max-width: 520px) {
+  #chatbot-toggler {
+    right: 15px;
+    bottom: 15px;
+  }
+
+  .chatbot-popup {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .chat-body {
+    height: calc(90% - 55px);
+    padding: 25px 15px;
+  }
+
+  .chat-footer {
+    padding: 10px 15px 15px;
   }
 }

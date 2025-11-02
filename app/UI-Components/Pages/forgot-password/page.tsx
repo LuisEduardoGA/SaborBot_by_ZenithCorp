@@ -4,6 +4,26 @@ import Link from "next/link";
 import { useState } from "react";
 
 export default function ForgotPasswordPage() {
+  const Item = ({
+    icon,
+    title,
+    desc,
+  }: {
+    icon: string;
+    title: string;
+    desc: string;
+  }) => (
+    <div className="feature-card flex items-center gap-3 px-3 py-5 rounded-lg bg-[var(--prim-light)] transition-all duration-300">
+      <i
+        className={`${icon} icon text-2xl rounded-full bg-[var(--prim-color)] px-3 py-2 text-white flex items-center justify-center`}
+      ></i>
+      <div className="flex flex-col">
+        <h2 className="font-semibold Unbounded">{title}</h2>
+        <p className="text-gray-700">{desc}</p>
+      </div>
+    </div>
+  );
+
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
 
@@ -18,10 +38,10 @@ export default function ForgotPasswordPage() {
       {/* Encabezado con el mismo diseño */}
       <div className="px-[8%] lg:px-[12%] bg-[#E6F9EF] py-5">
         <div className="flex justify-between items-center">
-          <h2 className="Unbounded text-2xl">Recuperar contraseña</h2>
+          <h2 className="Unbounded text-2xl">Seguridad</h2>
           <div className="flex">
             <Link href="/" className="text-2xl Unbounded">
-              Inicio &nbsp; :
+               &nbsp; 
             </Link>
             <h2 className="Unbounded text-2xl text-[var(--prim-color)]">
               &nbsp; Recuperar contraseña
@@ -104,7 +124,8 @@ export default function ForgotPasswordPage() {
           <div className="w-full lg:w-1/2 gap-3 border border-gray-300 px-5 py-8 rounded-lg hover:border-[var(--prim-color)]">
             <h2 className="Unbounded text-xl mb-3">¿No tienes cuenta?</h2>
             <p className="text-gray-700 mb-6">
-              Crea una cuenta para disfrutar de la experiencia completa en SaborBot.
+              Crea una cuenta para disfrutar de la experiencia completa en
+              SaborBot.
             </p>
             <Link
               href="/UI-Components/Pages/account"
@@ -122,35 +143,22 @@ export default function ForgotPasswordPage() {
 
       {/* Cards inferiores */}
       <div className="px-[8%] lg:px-[12%] py-5">
-        <div className="grid grid-cols-1 lg:grid-cols-4 md:grid-cols-2 gap-5">
-          <div className="flex justify-center items-center gap-3 px-3 py-5 rounded-lg bg-[var(--prim-light)]">
-            <i className="bi bi-chat-square-text text-2xl rounded-full bg-[var(--prim-color)] px-3 py-2 text-white"></i>
-            <div className="flex flex-col">
-              <h2 className="font-semibold Unbounded">Chatbot interactivo</h2>
-              <p className="text-gray-700">Interacción 24/7 con el chatbot SaborBot</p>
-            </div>
-          </div>
-          <div className="flex justify-center items-center gap-3 px-3 py-5 rounded-lg bg-[var(--prim-light)]">
-            <i className="bi bi-heart text-2xl rounded-full bg-[var(--prim-color)] px-3 py-2 text-white"></i>
-            <div className="flex flex-col">
-              <h2 className="font-semibold Unbounded">Recetas personalizadas</h2>
-              <p className="text-gray-700">Descubre recetas adaptadas a tus gustos</p>
-            </div>
-          </div>
-          <div className="flex justify-center items-center gap-3 px-3 py-5 rounded-lg bg-[var(--prim-light)]">
-            <i className="bi bi-people text-2xl rounded-full bg-[var(--prim-color)] px-3 py-2 text-white"></i>
-            <div className="flex flex-col">
-              <h2 className="font-semibold Unbounded">Comunidad SaborBot</h2>
-              <p className="text-gray-700">Conéctate con otros usuarios y comparte recetas</p>
-            </div>
-          </div>
-          <div className="flex justify-center items-center gap-3 px-3 py-5 rounded-lg bg-[var(--prim-light)]">
-            <i className="bi bi-clock text-2xl rounded-full bg-[var(--prim-color)] px-3 py-2 text-white"></i>
-            <div className="flex flex-col">
-              <h2 className="font-semibold Unbounded">Recetas rápidas</h2>
-              <p className="text-gray-700">Recetas fáciles y rápidas de preparar</p>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <Item
+            icon="bi bi-person-check"
+            title="Inicia sesión fácilmente"
+            desc="Accede a tu cuenta en segundos y guarda tu progreso culinario."
+          />
+          <Item
+            icon="bi bi-people"
+            title="Pertenece a la comunidad"
+            desc="Únete a miles de cocineros y comparte tus mejores recetas."
+          />
+          <Item
+            icon="bi bi-heart"
+            title="Guarda tus favoritas"
+            desc="Conserva tus platillos preferidos al iniciar sesión con SaborBot."
+          />
         </div>
       </div>
     </>
