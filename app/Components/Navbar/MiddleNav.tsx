@@ -125,7 +125,8 @@ export default function MiddleNav() {
     const loadCounts = async () => {
       if (token) {
         try {
-          const res = await fetch("/api/favoritos", { headers: { Authorization: `Bearer ${token}` } });
+          // Usar /api/favoritos/all para obtener TODAS las recetas (JSON + ChatBot)
+          const res = await fetch("/api/favoritos/all", { headers: { Authorization: `Bearer ${token}` } });
           if (!res.ok) throw new Error();
           const data = await res.json();
           setWishlistCount(data.length);

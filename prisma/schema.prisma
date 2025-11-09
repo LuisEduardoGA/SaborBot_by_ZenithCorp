@@ -15,10 +15,12 @@ model usuarios {
   fecha_registro DateTime @default(now())
 
   // Relaciones
-  recetas_favoritas recetas_favoritas[]
-  historial         historial[]
-  mensajes          mensajes[]
-  menus_semanales   menus_semanales[]
+  recetas_favoritas          recetas_favoritas[]
+  recetas_chatbot_favoritas  recetas_chatbot_favoritas[]
+  historial                  historial[]
+  mensajes                   mensajes[]
+  menus_semanales            menus_semanales[]
+  password_reset_tokens      password_reset_tokens[]
 }
 
 model recetas_favoritas {
@@ -35,7 +37,7 @@ model recetas_favoritas {
 model historial {
   id_historial        Int      @id @default(autoincrement())
   id_usuario          Int
-  nombre_conversacion String?
+  nombre_conversacion String?  @db.Text // Soporte para títulos de conversación largos
   fecha_creacion      DateTime @default(now())
 
   usuario  usuarios   @relation(fields: [id_usuario], references: [id_usuario])
@@ -46,8 +48,9 @@ model mensajes {
   id_mensaje   Int      @id @default(autoincrement())
   id_historial Int
   id_usuario   Int?
-  emisor       String
-  mensaje      String
+  emisor       String   // 'user' o 'bot'
+  mensaje      String   @db.LongText // Soporte para mensajes muy largos del ChatBot
+  tipo_mensaje String   @default("text") // 'text', 'image'
   fecha_hora   DateTime @default(now())
 
   historial historial  @relation(fields: [id_historial], references: [id_historial])
@@ -58,18 +61,25 @@ model mensajes {
 model imagenes {
   id_imagen        Int      @id @default(autoincrement())
   id_mensaje       Int
-  url_imagen       String
-  prompt           String?
+  imagen_base64    String?  @db.LongText // Almacenar imagen como Base64
+  url_imagen       String?  // URL opcional para imágenes externas
+  prompt           String?  @db.Text
+  prompt_mejorado  String?  @db.Text // El prompt que realmente se usó
+  formato          String   @default("png")
+  tamano           Int?     // Tamaño en bytes
   fecha_generacion DateTime @default(now())
 
-  mensaje mensajes @relation(fields: [id_mensaje], references: [id_mensaje])
+  mensaje                   mensajes                    @relation(fields: [id_mensaje], references: [id_mensaje])
+  recetas_chatbot_favoritas recetas_chatbot_favoritas[]
 }
 
 model menus_semanales {
-  id_menu_semanal Int      @id @default(autoincrement())
+  id_menu_semanal Int       @id @default(autoincrement())
   id_usuario      Int
-  fecha_inicio    DateTime
-  fecha_fin       DateTime
+  nombre          String    @default("Mi Menú Semanal") @db.VarChar(255)
+  fecha_inicio    DateTime?
+  fecha_fin       DateTime?
+  fecha_creacion  DateTime  @default(now())
 
   usuario usuarios               @relation(fields: [id_usuario], references: [id_usuario])
   detalle detalle_menu_semanal[]
@@ -84,4 +94,47 @@ model detalle_menu_semanal {
   comida          String
 
   menu menus_semanales @relation(fields: [id_menu_semanal], references: [id_menu_semanal])
+}
+
+model password_reset_tokens {
+  id         Int      @id @default(autoincrement())
+  id_usuario Int
+  token      String   @unique
+  pin        String
+  usado      Boolean  @default(false)
+  expira_en  DateTime
+  creado_en  DateTime @default(now())
+
+  usuario usuarios @relation(fields: [id_usuario], references: [id_usuario])
+}
+
+// Tabla para almacenar recetas generadas por el chatbot
+model recetas_chatbot {
+  id_receta_chatbot  Int      @id @default(autoincrement())
+  nombre             String   @db.Text
+  ingredientes       String   @db.LongText // JSON string con array de ingredientes
+  instrucciones      String   @db.LongText
+  descripcion_visual String?  @db.Text // Descripción [VISUAL:] del bot
+  categoria          String?  @db.Text
+  tiempo_preparacion String?
+  porciones          String?
+  fecha_creacion     DateTime @default(now())
+
+  // Relación con favoritos
+  favoritos recetas_chatbot_favoritas[]
+}
+
+// Tabla para favoritos de recetas del chatbot
+model recetas_chatbot_favoritas {
+  id_favorito        Int       @id @default(autoincrement())
+  id_usuario         Int
+  id_receta_chatbot  Int
+  id_imagen          Int?      // Relación opcional con imagen generada
+  fecha_guardado     DateTime  @default(now())
+
+  usuario        usuarios         @relation(fields: [id_usuario], references: [id_usuario])
+  receta_chatbot recetas_chatbot  @relation(fields: [id_receta_chatbot], references: [id_receta_chatbot])
+  imagen         imagenes?        @relation(fields: [id_imagen], references: [id_imagen])
+
+  @@unique([id_usuario, id_receta_chatbot])
 }

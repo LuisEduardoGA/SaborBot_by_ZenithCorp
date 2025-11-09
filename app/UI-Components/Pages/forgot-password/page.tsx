@@ -26,11 +26,46 @@ export default function ForgotPasswordPage() {
 
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [mensaje, setMensaje] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Solo UI: simulamos envío
-    setSent(true);
+    setMensaje("");
+    
+    if (!email) {
+      setMensaje("⚠ El correo electrónico es requerido");
+      return;
+    }
+
+    const emailRegex = /^[\w.%+-]+@(gmail\.com|hotmail\.com|outlook\.com|yahoo\.com)$/i;
+    if (!emailRegex.test(email)) {
+      setMensaje("❌ Ingresa un correo válido (Gmail, Hotmail, Outlook o Yahoo)");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch('/api/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setSent(true);
+        setMensaje("✅ " + data.message);
+      } else {
+        setMensaje("❌ " + data.error);
+      }
+    } catch (error) {
+      setMensaje("❌ Error al procesar la solicitud. Inténtalo más tarde.");
+    }
+
+    setLoading(false);
   };
 
   return (
@@ -76,13 +111,41 @@ export default function ForgotPasswordPage() {
 
                 <button
                   type="submit"
-                  className="px-6 py-2 rounded-md Unbounded font-normal text-sm tracking-wide text-white 
-                  bg-[var(--prim-color)] shadow-sm hover:shadow-md 
-                  hover:bg-[var(--prim-light)] hover:text-[var(--prim-color)] 
-                  transition-all duration-300 ease-in-out cursor-pointer"
+                  disabled={loading}
+                  className={`px-6 py-2 rounded-md Unbounded font-normal text-sm tracking-wide text-white 
+                  shadow-sm hover:shadow-md transition-all duration-300 ease-in-out ${
+                    loading 
+                      ? "bg-gray-400 cursor-not-allowed" 
+                      : "bg-[var(--prim-color)] hover:bg-[var(--prim-light)] hover:text-[var(--prim-color)] cursor-pointer"
+                  }`}
                 >
-                  Enviar instrucciones
+                  {loading ? (
+                    <>
+                      <i className="bi bi-hourglass-split animate-spin mr-2"></i>
+                      Enviando...
+                    </>
+                  ) : (
+                    <>
+                      <i className="bi bi-envelope mr-2"></i>
+                      Enviar instrucciones
+                    </>
+                  )}
                 </button>
+
+                {/* Mensaje de estado */}
+                {mensaje && !sent && (
+                  <div
+                    className={`mt-4 p-3 rounded-md text-sm ${
+                      mensaje.startsWith("✅")
+                        ? "bg-green-50 text-green-700 border border-green-200"
+                        : mensaje.startsWith("❌")
+                        ? "bg-red-50 text-red-700 border border-red-200"
+                        : "bg-yellow-50 text-yellow-700 border border-yellow-200"
+                    }`}
+                  >
+                    {mensaje}
+                  </div>
+                )}
 
                 <div className="mt-6">
                   <Link
@@ -99,20 +162,60 @@ export default function ForgotPasswordPage() {
                 <div className="flex items-start gap-3">
                   <i className="bi bi-check-circle text-xl text-green-600" />
                   <div>
-                    <p className="Unbounded mb-1">Correo enviado</p>
-                    <p className="text-gray-700">
-                      Si <span className="font-medium">{email}</span> está
-                      registrado, recibirás un enlace para restablecer tu
-                      contraseña en unos minutos.
+                    <p className="Unbounded mb-2 text-green-800">¡Solicitud procesada! 📧</p>
+                    <p className="text-green-700 mb-3">
+                      Si <span className="font-medium">{email}</span> está registrado, 
+                      recibirás un <strong>PIN de 6 dígitos</strong> en tu correo
                     </p>
-                    <div className="mt-6">
+                    
+                    <div className="bg-white border border-green-300 rounded-md p-3 mb-4">
+                      <p className="text-sm text-green-800 font-medium mb-1">
+                        📋 Próximos pasos:
+                      </p>
+                      <ol className="text-sm text-green-700 space-y-1">
+                        <li>1. Revisa tu correo electrónico (incluyendo spam)</li>
+                        <li>2. Si recibes el correo, copia el PIN de 6 dígitos</li>
+                        <li>3. Haz clic en el enlace del correo</li>
+                        <li>4. Ingresa el PIN y tu nueva contraseña</li>
+                      </ol>
+                    </div>
+
+                    <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
+                      <p className="text-xs text-blue-800 mb-1">
+                        🔒 <strong>Nota de seguridad:</strong>
+                      </p>
+                      <p className="text-xs text-blue-700">
+                        Por tu seguridad, no confirmamos si el email existe en nuestro sistema. 
+                        Si no recibes el correo, es posible que no tengas una cuenta con este email.
+                      </p>
+                    </div>
+
+                    <p className="text-xs text-green-600 mb-4">
+                      ⏰ Si recibes el correo, el PIN expira en 1 hora por seguridad
+                    </p>
+                    
+                    <div className="space-y-2">
                       <Link
                         href="/UI-Components/Pages/account"
-                        className="text-sm text-[var(--prim-color)] hover:underline Unbounded"
+                        className="inline-block text-sm text-[var(--prim-color)] hover:underline Unbounded"
                       >
                         <i className="bi bi-box-arrow-in-right mr-1" />
                         Volver al login
                       </Link>
+                      
+                      <div>
+                        <button
+                          onClick={() => {
+                            setSent(false);
+                            setEmail("");
+                            setMensaje("");
+                          }}
+                          className="text-sm text-gray-600 hover:text-gray-800 hover:underline"
+                        >
+                          <i className="bi bi-arrow-counterclockwise mr-1" />
+                          Enviar a otro correo
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>

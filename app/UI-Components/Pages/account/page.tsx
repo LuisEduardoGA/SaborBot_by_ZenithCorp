@@ -48,7 +48,7 @@ export default function Account() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Error en el registro.");
 
-      setMensaje("✅ Usuario registrado correctamente.");
+      setMensaje("✅ Usuario registrado correctamente. ¡Revisa tu correo para el mensaje de bienvenida!");
       setRegistro({ nombre: "", email: "", contrasena: "" });
     } catch (error) {
       if (error instanceof Error) setMensaje(`❌ ${error.message}`);

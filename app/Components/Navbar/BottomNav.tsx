@@ -14,8 +14,22 @@ export default function BottomNav() {
 
   // Detectar sesión activa
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    setIsLoggedIn(!!token);
+    const checkAuthState = () => {
+      const token = localStorage.getItem("token");
+      setIsLoggedIn(!!token);
+    };
+
+    // Verificar al cargar
+    checkAuthState();
+
+    // Escuchar cambios de autenticación
+    window.addEventListener('authStateChanged', checkAuthState);
+    window.addEventListener('storage', checkAuthState);
+
+    return () => {
+      window.removeEventListener('authStateChanged', checkAuthState);
+      window.removeEventListener('storage', checkAuthState);
+    };
   }, []);
 
   // Cambiar menú según estado de sesión
@@ -24,6 +38,7 @@ export default function BottomNav() {
         { label: "Inicio", href: "/" },
         { label: "Recetas", href: "/UI-Components/Shop" },
         { label: "Favoritos", href: "/UI-Components/Pages/wishlist" },
+        { label: "Menú Semanal", href: "/UI-Components/Pages/weekly-menu" },
         { label: "ChatBot", href: "/UI-Components/ChatBot_Big" },
       ]
     : [

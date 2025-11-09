@@ -1,8 +1,6 @@
-import { PrismaClient } from "@prisma/client";
+import { prisma } from '@/lib/prisma';
 import { compare } from "bcryptjs";
 import jwt from "jsonwebtoken";
-
-const prisma = new PrismaClient();
 
 export async function POST(req: Request) {
   try {
@@ -44,14 +42,14 @@ export async function POST(req: Request) {
       );
     }
 
-    // Crear token JWT válido por 24 horas
+    // Crear token JWT válido por 20 minutos
     const token = jwt.sign(
       {
         id: usuario.id_usuario,
         email: usuario.email,
       },
       process.env.JWT_SECRET as string,
-      { expiresIn: "1d" }
+      { expiresIn: "20m" }
     );
 
     // Responder con los datos del usuario y el token
