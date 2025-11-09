@@ -1,30 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import SessionTimer from "@/app/Components/SessionTimer";
 
 export default function Topnav() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  useEffect(() => {
-    // Detectar si existe un token (usuario autenticado)
-    const token = localStorage.getItem("token");
-    setIsLoggedIn(!!token);
-  }, []);
+  const { isLoggedIn, usuario, logout } = useAuth();
 
   const handleLogout = () => {
-    const confirmLogout = window.confirm("¿Seguro que deseas cerrar sesión?");
-    if (confirmLogout) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("usuario");
-      setIsLoggedIn(false);
-      window.location.href = "/";
-    }
+    logout(true); // true = mostrar confirmación
   };
 
   return (
     <div className="w-full bg-[var(--prim-color)] text-white">
       <div className="mx-auto flex items-center justify-end gap-4 py-[var(--topnav-py)] px-[var(--page-x)] text-[length:var(--topnav-text)]">
+        
+        {/* ⏰ Mostrar timer de sesión si está logueado */}
+        {isLoggedIn && <SessionTimer />}
+        
         <span aria-hidden className="h-4 w-px bg-white/40" />
 
         {/* 👤 Si NO ha iniciado sesión */}

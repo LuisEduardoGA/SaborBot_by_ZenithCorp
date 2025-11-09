@@ -1,29 +1,12 @@
 import { NextResponse } from "next/server";
 import { verify, JwtPayload } from "jsonwebtoken";
-import mysql, { RowDataPacket } from "mysql2/promise";
+import { prisma } from '@/lib/prisma';
 
 const JWT_SECRET = process.env.JWT_SECRET || "clave_super_segura_SaborBot_2025";
-
-// ✅ Usa la URL completa de conexión (la misma que Prisma)
-const dbUrl = process.env.DATABASE_URL || "mysql://root:@localhost:3306/saborbot_db";
-
-// Parsear URL a parámetros de conexión
-const { hostname, port, pathname, username, password } = new URL(dbUrl);
-const dbConfig = {
-  host: hostname,
-  user: username,
-  password,
-  database: pathname.replace("/", ""),
-  port: Number(port),
-};
 
 
 interface DecodedToken extends JwtPayload {
   id: number;
-}
-
-interface FavoritoRow extends RowDataPacket {
-  id_receta: string;
 }
 
 export async function GET(req: Request) {
@@ -35,14 +18,16 @@ export async function GET(req: Request) {
     const decoded = verify(token, JWT_SECRET) as DecodedToken;
     const id_usuario = decoded.id;
 
-    const conn = await mysql.createConnection(dbConfig);
-    const [rows] = await conn.execute<FavoritoRow[]>(
-      "SELECT id_receta FROM Recetas_Favoritas WHERE id_usuario = ?",
-      [id_usuario]
-    );
-    await conn.end();
+    const favoritos = await prisma.recetas_favoritas.findMany({
+      where: {
+        id_usuario: id_usuario
+      },
+      select: {
+        id_receta: true
+      }
+    });
 
-    return NextResponse.json(rows);
+    return NextResponse.json(favoritos);
   } catch (error) {
     console.error("❌ Error GET /favoritos:", error);
     return NextResponse.json([], { status: 500 });
@@ -63,15 +48,28 @@ export async function POST(req: Request) {
     if (!id_receta)
       return NextResponse.json({ error: "id_receta requerido" }, { status: 400 });
 
-    const conn = await mysql.createConnection(dbConfig);
+    // Verificar si ya existe para evitar duplicados
+    const existingFavorito = await prisma.recetas_favoritas.findUnique({
+      where: {
+        id_usuario_id_receta: {
+          id_usuario: id_usuario,
+          id_receta: id_receta
+        }
+      }
+    });
 
-    // Evitar duplicados
-    await conn.execute(
-      "INSERT IGNORE INTO Recetas_Favoritas (id_usuario, id_receta) VALUES (?, ?)",
-      [id_usuario, id_receta]
-    );
+    if (existingFavorito) {
+      return NextResponse.json({ message: "Ya está en favoritos" }, { status: 200 });
+    }
 
-    await conn.end();
+    // Crear nuevo favorito
+    await prisma.recetas_favoritas.create({
+      data: {
+        id_usuario: id_usuario,
+        id_receta: id_receta
+      }
+    });
+
     return NextResponse.json({ message: "Favorito guardado" });
   } catch (error) {
     console.error("❌ Error POST /favoritos:", error instanceof Error ? error.message : error);
@@ -93,12 +91,12 @@ export async function DELETE(req: Request) {
     if (!id_receta)
       return NextResponse.json({ error: "id_receta requerido" }, { status: 400 });
 
-    const conn = await mysql.createConnection(dbConfig);
-    await conn.execute(
-      "DELETE FROM Recetas_Favoritas WHERE id_usuario = ? AND id_receta = ?",
-      [id_usuario, id_receta]
-    );
-    await conn.end();
+    await prisma.recetas_favoritas.deleteMany({
+      where: {
+        id_usuario: id_usuario,
+        id_receta: id_receta
+      }
+    });
 
     return NextResponse.json({ message: "Favorito eliminado" });
   } catch (error) {

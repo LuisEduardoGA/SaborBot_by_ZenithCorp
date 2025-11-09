@@ -1,7 +1,6 @@
-import { PrismaClient } from '@prisma/client'
+import { prisma } from '@/lib/prisma'
 import { hash } from 'bcryptjs'
-
-const prisma = new PrismaClient()
+import { emailService } from '@/lib/email/emailService'
 
 export async function POST(req: Request) {
   try {
@@ -27,8 +26,21 @@ export async function POST(req: Request) {
       },
     })
 
+    // 📧 Enviar correo de bienvenida (asíncrono, no bloquea la respuesta)
+    emailService.sendWelcomeEmail({ nombre, email }).catch((error) => {
+      console.error('Error enviando correo de bienvenida:', error);
+    });
+
     return Response.json(
-      { message: 'Usuario registrado correctamente', usuario: nuevoUsuario },
+      { 
+        message: 'Usuario registrado correctamente. ¡Revisa tu correo para el mensaje de bienvenida!', 
+        usuario: {
+          id_usuario: nuevoUsuario.id_usuario,
+          nombre: nuevoUsuario.nombre,
+          email: nuevoUsuario.email,
+          fecha_registro: nuevoUsuario.fecha_registro
+        }
+      },
       { status: 201 }
     )
   } catch (error) {
